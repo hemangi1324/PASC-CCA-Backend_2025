@@ -1,5 +1,6 @@
 import { EventData, EventInput, EventResponse, PaginatedEventResponse, EventUserResponse } from '../types/event.types';
 import { prisma } from '../lib/prisma';
+import { RsvpStatus } from '@prisma/client';
 
 export const postEvent = async (eventData: EventInput): Promise<EventResponse> => {
     try {
@@ -103,18 +104,25 @@ export const getEventsForUser = async (userId: number): Promise<EventUserRespons
 export const getEventsAdmin = async (
     page = 1,
     limit = 10,
-    search?: string
+    search?: string,
+    fetchDeleted: boolean = false // 1. Add this new parameter
 ): Promise<PaginatedEventResponse> => {
     try {
-        // Always refresh event statuses before returning results so the admin
-        // sees accurate UPCOMING / ONGOING / COMPLETED labels.
         await refreshEventStatuses();
 
         const skip = (page - 1) * limit;
-        const where: any = { isDeleted: { not: true } };
+        
+        // 2. Conditionally set the isDeleted filter
+        const where: any = {};
+        if (fetchDeleted) {
+            where.isDeleted = true; // Only get deleted events
+        } else {
+            where.isDeleted = { not: true }; // Only get active events
+        }
 
-        // Filter by search keyword (title or description, case-insensitive)
+        // Filter by search keyword...
         if (search) {
+// ... rest of your existing function
             where.OR = [
                 { title: { contains: search, mode: 'insensitive' } },
                 { description: { contains: search, mode: 'insensitive' } }
@@ -129,7 +137,7 @@ export const getEventsAdmin = async (
                 _count: {
                     select: {
                         rsvps: {
-                            where: { status: 'CONFIRMED' }
+                            where: { status: RsvpStatus.ATTENDING }
                         }
                     }
                 }
@@ -153,7 +161,8 @@ export const getEventsAdmin = async (
             endDate: new Date(event.endDate),
             createdAt: new Date(event.createdAt),
             updatedAt: new Date(event.updatedAt),
-            prerequisite: event.prerequisite
+            prerequisite: event.prerequisite,
+            isDeleted: event.isDeleted
         }));
 
         return {
@@ -324,7 +333,7 @@ export const getEventByIdPublic = async (id: number): Promise<EventResponse> => 
                 _count: {
                     select: {
                         rsvps: {
-                            where: { status: 'CONFIRMED' }
+                            where: { status: RsvpStatus.ATTENDING }
                         }
                     }
                 }

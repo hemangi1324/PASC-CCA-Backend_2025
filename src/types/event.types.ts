@@ -29,6 +29,7 @@ export interface EventData {
   createdAt: Date;
   updatedAt: Date;
   prerequisite?: string | null;
+  isDeleted?: boolean;
 }
 
 export interface Pagination {

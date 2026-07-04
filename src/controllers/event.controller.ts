@@ -155,27 +155,51 @@ export const createEvent = async (req: Request, res: Response): Promise<void> =>
  *       500:
  *         description: Internal Server Error
  */
+// export const getEventsForAdmin = async (req: Request, res: Response): Promise<void> => {
+//   try {
+//     const { search, page, limit } = req.query;
+
+//     const result = await getEventsAdmin(
+//       parseInt(page as string) || 1,   // default: 1
+//       parseInt(limit as string) || 10, // default: 10
+//       search as string | undefined     // optional search keyword
+//     );
+
+//     res.status(200).json(result);
+//   } catch (error) {
+//     console.error('Controller error:', error);
+//     res.status(500).json({
+//       success: false,
+//       message: 'Internal server error',
+//       error: handleError(error, 'Unexpected error')
+//     });
+//   }
+// }
 export const getEventsForAdmin = async (req: Request, res: Response): Promise<void> => {
-  try {
-    const { search, page, limit } = req.query;
+    try {
+        // 1. Extract showDeleted from the request query
+        const { search, page, limit, showDeleted } = req.query;
 
-    const result = await getEventsAdmin(
-      parseInt(page as string) || 1,   // default: 1
-      parseInt(limit as string) || 10, // default: 10
-      search as string | undefined     // optional search keyword
-    );
+        // 2. Query parameters are always strings, so check if it equals the string "true"
+        const isDeletedTab = showDeleted === 'true';
 
-    res.status(200).json(result);
-  } catch (error) {
-    console.error('Controller error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Internal server error',
-      error: handleError(error, 'Unexpected error')
-    });
-  }
+        const result = await getEventsAdmin(
+            parseInt(page as string) || 1,   // default: 1
+            parseInt(limit as string) || 10, // default: 10
+            search as string | undefined,    // optional search keyword
+            isDeletedTab                     // 3. Pass the boolean to your service
+        );
+
+        res.status(200).json(result);
+    } catch (error) {
+        console.error('Controller error:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Internal server error',
+            error: handleError(error, 'Unexpected error')
+        });
+    }
 }
-
 
 /**
  * @swagger
